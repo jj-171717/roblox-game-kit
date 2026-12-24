@@ -73,3 +73,22 @@ local record = Check.record({ x = Check.amount, y = Check.maybe(Check.amount) })
 assert(record({ x = 1 }) and record({ x = 1, y = 2 }) and not record({ y = 2 }) and not record({ x = 1, z = 1 }) and not record(nil))
 assert(roblox and Check.between(1, 2)(1.5) and not Check.between(1, 2)(NAN))
 print("ok  lists, maps and records are checked to the last field")
+
+session.leaving, session.state.cash = false, 1e300
+Money.add(session, 1e300)
+assert(Check.amount(session.state.cash), "cash became endless, which cannot be saved")
+assert(not Check.map(Check.whole, Check.whole)({ [5] = 1 }), "the store cannot keep number keys")
+
+-- A tick that waits holds up nobody else.
+local ticks, tick = {}, Rules.tick
+Rules.tick = function(one)
+	ticks[one] = (ticks[one] or 0) + 1
+	if one.player == Sim.player then coroutine.yield(30) end
+end
+Players.PlayerAdded:Fire(Sim.newPlayer(4))
+for _ = 1, 10 do Sim.tick() end
+local most, least = 0, math.huge
+for _, count in ticks do most, least = math.max(most, count), math.min(least, count) end
+assert(most == 10 and least == 1, `one waiting player stopped the clock: {most} and {least} ticks`)
+Rules.tick = tick
+print("ok  endless cash, number keys and a waiting tick do no harm")

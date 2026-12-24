@@ -194,8 +194,10 @@ function Gui.busy(on: boolean)
 end
 
 -- No hint while a card or the menu is open: one thing to read at a time.
-function Gui.quiet(on: boolean)
-	Gui.hint.Visible = not on
+local loud: { [string]: boolean } = {} -- what lies over the hint now
+function Gui.quiet(on: boolean, why: string)
+	loud[why] = on or nil
+	Gui.hint.Visible = next(loud) == nil
 end
 
 local function dressGoal(cash: number, goal: any)
@@ -223,12 +225,15 @@ function Gui.showCash(info: any): boolean
 	return paid and before ~= nil and (not info.goal or info.goal.name ~= before.name)
 end
 
+local news = 0 -- the number of the newest line, so an older one never wipes it
 function Gui.announce(message: string, colour: Color3?)
 	local banner = Gui.banner
+	news += 1
+	local mine = news
 	banner.Text, banner.TextColor3, banner.Size = message, colour or colours.text, UDim2.fromOffset(200, 28)
 	TweenService:Create(banner, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = room() }):Play()
 	task.delay(2.5, function()
-		if banner.Text == message then
+		if news == mine then
 			banner.Text = ""
 		end
 	end)

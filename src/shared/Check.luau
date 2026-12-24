@@ -62,6 +62,7 @@ function Check.map(key: Test, test: Test): Test
 	return function(value)
 		if type(value) ~= "table" then return false end
 		for name, item in value do
+			if type(name) ~= "string" then return false end -- the store turns number keys into text; use tostring
 			if not key(name) or not test(item) then return false end
 		end
 		return true

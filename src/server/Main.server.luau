@@ -100,16 +100,18 @@ Remotes.Action.OnServerEvent:Connect(function(player, kind, ...)
 end)
 
 local function tick(session: Money.Session)
-	session.calls = {}
 	if session.ready then
 		Money.earn(session)
 		Rules.tick(session)
 	end
 end
 
--- One player's trouble must never stop the clock for the others.
+-- One player's trouble must never stop the clock for the others. A tick that waits runs in its own thread, and only once at a time.
 local function tryTick(session: Money.Session)
+	if session.data.ticking then return end
+	session.data.ticking = true
 	local ok, problem = pcall(tick, session)
+	session.data.ticking = false
 	if not ok and not session.data.warned then
 		session.data.warned = true
 		warn(`Tick of {session.player.Name}: {problem}`)
@@ -134,7 +136,8 @@ local seconds = 0
 while task.wait(1) do
 	seconds += 1
 	for _, session in table.clone(sessions) do
-		tryTick(session)
+		session.calls = {}
+		task.spawn(tryTick, session)
 		if seconds % AUTOSAVE == 0 then
 			task.spawn(save, session)
 		end

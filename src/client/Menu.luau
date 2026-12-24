@@ -53,12 +53,12 @@ local main = plate(Theme.words.menu, BURGER, 0, function()
 	local was = fold.Visible
 	Gui.clear()
 	fold.Visible = not was
-	Gui.quiet(not was) -- it lies over the hint
+	Gui.quiet(not was, "menu") -- it lies over the hint
 end)
 main.BackgroundTransparency, main.Visible = 0.35, false
 table.insert(Gui.closers, function()
 	fold.Visible = false
-	Gui.quiet(false)
+	Gui.quiet(false, "menu")
 end)
 
 -- It is there only while there is something in it.

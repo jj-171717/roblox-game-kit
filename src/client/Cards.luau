@@ -22,7 +22,7 @@ local function label(parent: Instance, props: { [string]: any }): TextLabel
 end
 
 -- Sized to fit the smallest phone.
-local panel = make("Frame", screen, { Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(340, 170), BackgroundColor3 = colours.panel, BackgroundTransparency = 0.05, Visible = false }) :: Frame
+local panel = make("Frame", screen, { Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(340, 170), BackgroundColor3 = colours.panel, Active = true, BackgroundTransparency = 0.05, Visible = false }) :: Frame
 Gui.dress(panel)
 local text = label(panel, { Name = "Words", Position = UDim2.fromOffset(16, 12), Size = UDim2.new(1, -32, 0, 84) })
 Parts.readable(text, 14, 22)
@@ -41,7 +41,7 @@ local onYes: (() -> ())? = nil
 
 local function shut()
 	panel.Visible, onYes = false, nil
-	Gui.quiet(false)
+	Gui.quiet(false, "card")
 end
 no.Activated:Connect(shut)
 yes.Activated:Connect(function()
@@ -67,7 +67,7 @@ function Cards.card(info: any)
 	onYes = nil
 	lay(false)
 	panel.Visible = info.text ~= nil
-	Gui.quiet(panel.Visible)
+	Gui.quiet(panel.Visible, "card")
 	text.Text, yes.Text, yes.Visible = info.text or "", info.button or "", info.button ~= nil
 end
 

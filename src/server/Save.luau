@@ -42,13 +42,15 @@ type Try = { ok: boolean, record: any, state: State?, broken: boolean }
 -- One try for the lock. `record` is there if the save is ours now, `broken` if it is beyond reading.
 local function try(player: Player, owner: string): Try
 	local out: Try = { ok = false, record = nil, state = nil, broken = false }
-	out.ok, out.record = update(player, function(old)
+	out.ok = update(player, function(old)
+		out.record = nil -- Roblox may run this more than once
 		local record = if old == nil then { v = Fields.version } else old
 		out.state = Valid.open(record)
 		out.broken = out.state == nil
 		if out.broken then error("this save is broken or from a newer version") end
 		if record.owner and record.owner ~= owner and record.expires > os.time() then return nil end -- ours if a failed call got through after all
-		return lease(table.clone(record), owner)
+		out.record = lease(table.clone(record), owner)
+		return out.record
 	end)
 	return out
 end
@@ -61,7 +63,7 @@ local function acquire(player: Player, session: Session, docking: () -> ()): (Tr
 		if found.ok and found.record then return found, nil end
 		if found.ok then attempt += 1 else failed += 1 end
 		if found.broken or failed > #AGAIN then return nil, "down" end
-		if (found.ok and attempt == QUICK) or (not found.ok and failed == 2) then docking() end
+		if found.ok and attempt == QUICK then docking() end
 		task.wait(if not found.ok then AGAIN[failed] elseif attempt < QUICK then REST else SLOW)
 	end
 	return nil, "locked"
@@ -82,25 +84,28 @@ end
 
 -- Returns whether the store answered, and whether this save is in it. The state is read as late as possible, so a slow write never brings back old cash.
 local function persist(player: Player, session: Session, final: boolean): (boolean, boolean)
-	local ok, result = update(player, function(old)
+	local written = false -- told here and not by what the store returns: the docs do not say what a refused write gives back
+	local ok = update(player, function(old)
+		written = false
 		if type(old) ~= "table" or old.owner ~= session.owner then return nil end -- expired but untaken is still ours
 		if not final and sessions[player] ~= session then return nil end
 		local record = if session.state then filled(old, session.state) else table.clone(old)
+		written = true
 		if not final then return lease(record, session.owner) end
 		record.owner, record.expires = nil, nil
 		return record
 	end)
-	if ok and not result and (final or sessions[player] == session) then
+	if ok and not written and (final or sessions[player] == session) then
 		warn("Save lock lost")
 	end
-	return ok, ok and result ~= nil
+	return ok, ok and written
 end
 
 -- The last write has no autosave after it, so a failed one is tried again.
 local function persistFinal(player: Player, session: Session)
-	for attempt = 1, 3 do
+	for attempt = 1, #AGAIN + 1 do
 		if persist(player, session, true) then return end
-		if attempt < 3 then task.wait(1) end
+		if AGAIN[attempt] then task.wait(AGAIN[attempt]) end
 	end
 end
 

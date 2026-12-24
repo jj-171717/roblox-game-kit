@@ -10,7 +10,7 @@ rojo --version >/dev/null 2>&1 || rojo=$(ls "$HOME"/.rokit/tool-storage/rojo-rbx
 
 checks() {
     echo "python3 -I tools/fnlen.py $(find "${dirs[@]}" -name node_modules -prune -o \( -name '*.luau' -o -name '*.py' \) -print | tr '\n' ' ')"
-    command -v selene >/dev/null && echo lint
+    echo lint
     find "${dirs[@]}" -name node_modules -prune -o \( -name '*_test.py' -o -name 'test_*.py' \) -print | sed 's/^/python3 -B /'
     find tests -maxdepth 1 -name '*.spec.luau' | sort | sed 's/^/lune run /'
     echo "${rojo:-rojo} build default.project.json -o $OUT/check.rbxlx"
@@ -18,6 +18,7 @@ checks() {
 
 # selene downloads Roblox's API list once; where it cannot, the lint is skipped out loud, not passed.
 lint() {
+    command -v selene >/dev/null || return 3
     out=$(selene src 2>&1) && return
     echo "$out"
     [[ $out == *"Could not collect standard library"* ]] && return 3
@@ -30,7 +31,7 @@ one() {
     code=$?
     ((code == 0)) && return
     if ((code == 3)) && [[ $1 == lint ]]; then
-        echo "SKIPPED selene: it could not get Roblox's API list (no network)"
+        echo "SKIPPED selene: not installed, or no network for Roblox's API list"
         touch "$log.skipped"
         return
     fi

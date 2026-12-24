@@ -13,6 +13,7 @@ export type Session = {
 	data: { [string]: any }, -- for the game, never saved
 }
 
+local MOST = 1e300 -- past this a number turns endless, and an endless one cannot be saved
 local Money = {}
 
 -- `why` is "reward", "earn", "spend" or "sync"; the screen shows each its own way.
@@ -27,7 +28,7 @@ end
 
 function Money.add(session: Session, amount: number, why: string?)
 	assert(Check.amount(amount), "cash comes in as a plain amount")
-	session.state.cash += amount
+	session.state.cash = math.min(session.state.cash + amount, MOST)
 	tell(session, amount, why or "reward")
 end
 

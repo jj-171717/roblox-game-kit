@@ -1,5 +1,6 @@
 -- The fake server and one fake player, with a clock the test can move forward.
 local luau, fs, roblox = require("@lune/luau"), require("@lune/fs"), require("@lune/roblox")
+local serde = require("@lune/serde")
 local Fake = require("./Fake")
 
 local TYPES = { "Vector3", "Vector2", "CFrame", "Color3", "UDim", "UDim2", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "Enum" }
@@ -21,11 +22,9 @@ local Sim = { now = 0, timers = {}, sent = {}, saved = {}, close = {} }
 
 Sim.warnings = {}
 
+-- Through text and back, as the real store does: number keys with gaps and odd values do not survive that.
 local function copy(value)
-	if type(value) ~= "table" then return value end
-	local made = {}
-	for k, v in value do made[k] = copy(v) end
-	return made
+	return if type(value) == "table" then serde.decode("json", serde.encode("json", value)) else value
 end
 
 -- Like the real store: values are copied in and out, a call can take `Sim.slow` seconds, and `Sim.failures` calls fail (or all, with Sim.storeDown).
