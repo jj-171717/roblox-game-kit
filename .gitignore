@@ -1,0 +1,10 @@
+*.log
+*.rbxlx
+*.rbxm
+__pycache__/
+node_modules/
+models/out/
+graphify-out/
+.env*
+*.pem
+*.key
